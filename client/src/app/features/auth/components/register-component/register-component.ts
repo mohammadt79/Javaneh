@@ -84,8 +84,9 @@ export class RegisterComponent {
       .subscribe({
         next: () => {
           this.isSubmitting.set(false);
-          this.successMessage.set('ثبت‌نام با موفقیت انجام شد.');
           void this.router.navigateByUrl('/auth/login');
+          this.successMessage.set('ثبت‌نام با موفقیت انجام شد.');
+
         },
         error: (error: unknown) => {
           this.isSubmitting.set(false);
