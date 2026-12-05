@@ -1,6 +1,8 @@
 
+using Javaneh.API.Configurations;
 using Javaneh.API.Filters;
 using Javaneh.API.Middleware;
+using Javaneh.Application;
 using Javaneh.Application.Interface.Services.Auth;
 using Javaneh.Infrastructure.Identity;
 using Javaneh.Infrastructure.Persistence;
@@ -9,34 +11,65 @@ using Javaneh.Infrastructure.Services.Auth;
 using Javaneh.Infrastructure.Settings;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.OpenApi;
-using Microsoft.AspNetCore.Authentication.JwtBearer;
-using Microsoft.IdentityModel.Tokens;
-using Javaneh.Application;
+
+// --------------------------------------------------
+// 1. Builder
+// --------------------------------------------------
+
 var builder = WebApplication.CreateBuilder(args);
 
-// Controllers
+var configuration = builder.Configuration;
+
+// --------------------------------------------------
+// 2. Controllers
+// --------------------------------------------------
+
 builder.Services.AddControllers(options =>
 {
     options.Filters.Add<GlobalResultHandling>();
 });
-// Data Protection
+
+// --------------------------------------------------
+// 3. Configuration
+// --------------------------------------------------
+
+builder.Services.Configure<AppSettings>(
+    configuration.GetSection("AppSettings"));
+
+builder.Services.Configure<JwtSettings>(
+    configuration.GetSection("Jwt"));
+
+var appSettings = configuration
+    .GetSection("AppSettings")
+    .Get<AppSettings>()
+    ?? throw new InvalidOperationException("AppSettings configuration is missing.");
+
+var jwtSecretKey = configuration["Jwt:SecretKey"]
+    ?? throw new InvalidOperationException("JWT SecretKey is missing.");
+
+// --------------------------------------------------
+// 4. Data Protection
+// --------------------------------------------------
+
 builder.Services.AddDataProtection();
 
-// Database
+// --------------------------------------------------
+// 5. Database
+// --------------------------------------------------
+
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseSqlServer(
-        builder.Configuration.GetConnectionString("DefaultConnection")
+        configuration.GetConnectionString("DefaultConnection")
     ));
+
 builder.Services.AddDbContext<LogsDbContext>(options =>
-options.UseSqlServer(
-    builder.Configuration.GetConnectionString("LogsConnection")
-));
-builder.Services.Configure<AppSettings>(
-    builder.Configuration.GetSection("AppSettings"));
-var appSettings = builder.Configuration
-    .GetSection("AppSettings")
-    .Get<AppSettings>()!;
+    options.UseSqlServer(
+        configuration.GetConnectionString("LogsConnection")
+    ));
+
+// --------------------------------------------------
+// 6. CORS
+// --------------------------------------------------
 
 builder.Services.AddCors(options =>
 {
@@ -48,34 +81,11 @@ builder.Services.AddCors(options =>
             .AllowAnyMethod();
     });
 });
-// Swagger
-builder.Services.AddSwaggerGen(options =>
-{
-    options.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
-    {
-        Name = "Authorization",
-        Type = SecuritySchemeType.Http,
-        Scheme = "Bearer",
-        BearerFormat = "JWT",
-        In = ParameterLocation.Header,
-        Description = "Enter your JWT token"
-    });
-    options.AddSecurityRequirement(document => new OpenApiSecurityRequirement
-    {
-        [new OpenApiSecuritySchemeReference("Bearer", document)] = []
-    });
-});// jwt settings
-builder.Services.Configure<JwtSettings>(
-    builder.Configuration.GetSection("Jwt")
-);
-// Application Services
 
-builder.Services.AddApplication();
+// --------------------------------------------------
+// 7. Identity
+// --------------------------------------------------
 
-// Applications Repositories
-builder.Services.AddInfrastructure();
-// ASP.NET Core Identity
-builder.Services.AddScoped<IJwtTokenService, JwtTokenService>();
 builder.Services
     .AddIdentityCore<ApplicationUser>(options =>
     {
@@ -89,38 +99,47 @@ builder.Services
     .AddRoles<IdentityRole<Guid>>()
     .AddEntityFrameworkStores<AppDbContext>()
     .AddDefaultTokenProviders();
-builder.Services
-    .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
-    .AddJwtBearer(options =>
-    {
-        options.TokenValidationParameters = new TokenValidationParameters
-        {
-            ValidateIssuer = true,
-            ValidateAudience = true,
-            ValidateLifetime = true,
-            ValidateIssuerSigningKey = true,
 
-            ValidIssuer = builder.Configuration["Jwt:Issuer"],
-            ValidAudience = builder.Configuration["Jwt:Audience"],
+// --------------------------------------------------
+// 8. Authentication & Authorization
+// --------------------------------------------------
 
-            // IssuerSigningKey = new SymmetricSecurityKey(
-            //     Encoding.UTF8.GetBytes(
-            //         builder.Configuration["Jwt:SecretKey"]!
-            //     )
-            // )
-            IssuerSigningKey = new SymmetricSecurityKey(
-          Convert.FromBase64String(
-        builder.Configuration["Jwt:SecretKey"]!
-    )
-)
-        };
-    });
+builder.Services.AddAuthenticationConfiguration(
+    builder.Configuration);
 builder.Services.AddAuthorization();
+
+// --------------------------------------------------
+// 9. Application Services
+// --------------------------------------------------
+
+builder.Services.AddApplication();
+
+// --------------------------------------------------
+// 10. Infrastructure Services
+// --------------------------------------------------
+
+builder.Services.AddInfrastructure();
+
+builder.Services.AddScoped<IJwtTokenService, JwtTokenService>();
+
+// --------------------------------------------------
+// 11. Swagger
+// --------------------------------------------------
+
+builder.Services.AddSwaggerConfiguration();
+
+// --------------------------------------------------
+// 12. Build Application
+// --------------------------------------------------
+
 var app = builder.Build();
+
+// --------------------------------------------------
+// 13. Middleware Pipeline
+// --------------------------------------------------
 
 app.UseMiddleware<GlobalExceptionHandling>();
 
-// Middleware
 if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();
@@ -136,6 +155,10 @@ app.UseCors("AllowFrontend");
 app.UseAuthentication();
 
 app.UseAuthorization();
+
+// --------------------------------------------------
+// 14. Endpoints
+// --------------------------------------------------
 
 app.MapControllers();
 
