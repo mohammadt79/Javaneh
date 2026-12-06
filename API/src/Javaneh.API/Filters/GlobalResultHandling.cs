@@ -1,3 +1,4 @@
+using Javaneh.API.Attributes;
 using Javaneh.API.Contracts.Responses;
 using Javaneh.API.Helpers;
 using Microsoft.AspNetCore.Mvc;
@@ -20,20 +21,22 @@ public class GlobalResultHandling : IActionFilter
         {
             var statusCode = objectResult.StatusCode ?? 200;
 
-            // create message response
+            var module = context.Controller.GetType()
+                .GetCustomAttributes(typeof(ApiModuleAttribute), true)
+                .Cast<ApiModuleAttribute>()
+                .FirstOrDefault()?.Name;
+
             var response = new ApiResponse<object>
             {
                 Code = statusCode,
-                Message = ResponseMessageHelper.GetMessage(statusCode),
+                Message = ResponseMessageHelper.GetMessage(statusCode, module),
                 Data = objectResult.Value
             };
-            // change controller message with this one
+
             context.Result = new ObjectResult(response)
             {
                 StatusCode = statusCode
             };
         }
     }
-
-
 }
