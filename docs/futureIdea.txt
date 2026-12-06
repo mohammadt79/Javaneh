@@ -1,0 +1,47 @@
+# Future Ideas – Global Response Handling
+
+## 1. Default Response Messages
+-تعریف پیام‌های پیش‌فرض برای HTTP Status Codeهای مختلف.
+- مدیریت پیام‌ها در `ResponseMessageHelper`.
+- استفاده از Status Code برای انتخاب پیام مناسب.
+
+## 2. Module-Specific Messages
+- تعریف پیام‌های اختصاصی برای هر ماژول.
+- استفاده از `ApiModuleAttribute` روی Controller.
+- اولویت پیام ماژول نسبت به پیام پیش‌فرض.
+- در صورت نبود پیام اختصاصی ماژول، استفاده از پیام عمومی.
+
+## 3. Custom Action Messages
+- ساخت `ApiMessageAttribute` برای تعریف پیام اختصاصی.
+- امکان تعریف پیام اختصاصی برای هر Action.
+- اولویت بالاتر پیام Action نسبت به سایر پیام‌ها.
+
+## 4. Custom Controller Messages
+- امکان تعریف پیام اختصاصی برای کل Controller.
+- استفاده از `ApiMessageAttribute` روی Controller.
+- استفاده از پیام Controller در صورت نبود پیام اختصاصی Action.
+
+## 5. Message Priority System
+
+ترتیب اولویت انتخاب پیام:
+
+1.Action - specific Message
+2. Controller-specific Message
+3. Module-specific Message
+4. Default Status Code Message
+
+## 6. Global Exception Handling
+- مدیریت متمرکز Exceptionها با `GlobalExceptionHandlingMiddleware`.
+- نمایش جزئیات Exception در محیط Development.
+- مخفی‌کردن جزئیات فنی Exception در Production.
+- بازگرداندن پاسخ استاندارد `ApiResponse`.
+
+## 7. Future Improvements
+- پشتیبانی از پیام‌های چندزبانه (Localization).
+- تعریف پیام‌های متفاوت برای یک Status Code بر اساس Action.
+- امکان مدیریت و توسعه پیام‌ها بدون تغییر کد اصلی Global Filter.
+- یکپارچه‌سازی کامل پاسخ‌های موفق و ناموفق API.
+
+---
+
+**هدف نهایی:**ایجاد یک سیستم پاسخ‌دهی یکپارچه، قابل توسعه و قابل نگهداری برای تمام APIهای پروژه Javaneh.
